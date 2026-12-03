@@ -35,6 +35,15 @@ class WeightGoal extends Model
         'weekly_goal_id',
     ];
 
+    protected function casts(): array
+    {
+        return [
+            'start_weight' => 'float',
+            'current_weight' => 'float',
+            'goal_weight' => 'float',
+        ];
+    }
+
     public function activityLevel()
     {
         return $this->belongsTo(ActivityLevel::class);
