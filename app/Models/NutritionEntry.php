@@ -25,9 +25,12 @@ class NutritionEntry extends Model
         'user_id',
     ];
 
-    public function casts()
+    protected function casts(): array
     {
         return [
+            'protein' => 'float',
+            'carbohydrates' => 'float',
+            'fats' => 'float',
             'quantity' => 'float',
         ];
     }

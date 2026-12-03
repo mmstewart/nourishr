@@ -15,6 +15,13 @@ class WeightEntry extends Model
         'weight',
     ];
 
+    protected function casts(): array
+    {
+        return [
+            'weight' => 'float',
+        ];
+    }
+
     public function user()
     {
         return $this->belongsTo(User::class);
