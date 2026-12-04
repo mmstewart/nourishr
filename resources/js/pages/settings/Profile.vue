@@ -257,7 +257,7 @@ function submit() {
                                 {{ emailError || form.errors.email }}
                             </div>
                         </Field>
-                        <FieldDescription v-if="mustVerifyEmail && !user.email_verified_at">
+                        <FieldDescription v-if="mustVerifyEmail && !page.props.auth.user.email_verified_at">
                             <p class="-mt-4 text-sm text-muted-foreground">
                                 Your email address is unverified.
                                 <Button as-child variant="link" class="h-auto cursor-pointer p-0!">
