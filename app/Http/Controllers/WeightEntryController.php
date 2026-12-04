@@ -116,7 +116,11 @@ class WeightEntryController extends Controller
 
         $validated = $request->validated();
 
-        $request->user()->weightEntries()->create($validated);
+        // One entry per day: logging a weight on a date that already has one replaces it
+        $request->user()->weightEntries()->updateOrCreate(
+            ['date' => now()->parse($validated['date'])->toDateString()],
+            ['weight' => $validated['weight']],
+        );
 
         return to_route('weight-entries.index');
     }

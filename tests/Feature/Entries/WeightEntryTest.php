@@ -177,4 +177,58 @@ class WeightEntryTest extends TestCase
             'weight' => 175
         ]);
     }
+
+    public function test_creating_an_entry_on_an_existing_date_overwrites_it()
+    {
+        $user = User::factory()->completed()->create();
+
+        $user->weightGoal()->create([
+            'weekly_goal_id' => 1,
+            'activity_level_id' => 3,
+            'start_weight' => 180,
+            'current_weight' => 180,
+            'goal_weight' => 160,
+            'start_date' => now(),
+        ]);
+
+        $entry = $user->weightEntries()->create(['date' => now()->format('Y-m-d'), 'weight' => 180]);
+
+        $response = $this->actingAs($user)->post(route('weight-entries.store'), [
+            'weight' => 178.5,
+            'date' => now()->format('Y-m-d'),
+        ]);
+
+        $response->assertSessionHasNoErrors();
+        $response->assertRedirect(route('weight-entries.index'));
+
+        $this->assertDatabaseCount('weight_entries', 1);
+        $this->assertDatabaseHas('weight_entries', [
+            'id' => $entry->id,
+            'weight' => 178.5,
+        ]);
+    }
+
+    public function test_an_entry_cannot_be_moved_onto_another_entrys_date()
+    {
+        $user = User::factory()->completed()->create();
+
+        $user->weightGoal()->create([
+            'weekly_goal_id' => 1,
+            'activity_level_id' => 3,
+            'start_weight' => 180,
+            'current_weight' => 180,
+            'goal_weight' => 160,
+            'start_date' => now(),
+        ]);
+
+        $user->weightEntries()->create(['date' => now()->format('Y-m-d'), 'weight' => 180]);
+        $other = $user->weightEntries()->create(['date' => now()->subDay()->format('Y-m-d'), 'weight' => 181]);
+
+        $response = $this->actingAs($user)->patch(route('weight-entries.update', $other), [
+            'weight' => 181,
+            'date' => now()->format('Y-m-d'),
+        ]);
+
+        $response->assertSessionHasErrors('date');
+    }
 }
