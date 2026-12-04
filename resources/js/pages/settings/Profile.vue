@@ -292,7 +292,6 @@ function submit() {
                                             <SelectLabel>Gender</SelectLabel>
                                             <SelectItem value="male">Male</SelectItem>
                                             <SelectItem value="female">Female</SelectItem>
-                                            <SelectItem value="other">Other</SelectItem>
                                         </SelectGroup>
                                     </SelectContent>
                                 </Select>

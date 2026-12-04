@@ -56,8 +56,6 @@ class WeightGoal extends Model
         return $this->belongsTo(WeeklyGoal::class);
     }
 
-
-
     public function user()
     {
         return $this->belongsTo(User::class);

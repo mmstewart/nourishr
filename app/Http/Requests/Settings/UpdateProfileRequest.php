@@ -38,7 +38,7 @@ class UpdateProfileRequest extends FormRequest
                 'max:255',
                 Rule::unique(User::class)->ignore($this->user()->id),
             ],
-            'gender' => ['required', 'string', Rule::in(['male', 'female', 'other'])],
+            'gender' => ['required', Rule::in(['male', 'female'])],
             'country_code' => ['required', 'string', 'regex:/^[A-Z]{2}$/'],
             'timezone' => ['required', 'string', 'timezone:all'],
 
