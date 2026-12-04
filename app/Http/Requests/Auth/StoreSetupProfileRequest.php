@@ -19,7 +19,7 @@ class StoreSetupProfileRequest extends FormRequest
             'feet' => ['required', 'integer', 'min:1', 'max:8'],
             'inches' => ['required', 'integer', 'min:0', 'max:11'],
             'height_inches' => ['required', 'integer'],
-            'gender' => ['required', Rule::in(['male', 'female', 'other'])],
+            'gender' => ['required', Rule::in(['male', 'female'])],
             'country_code' => ['required', 'string', 'regex:/^[A-Z]{2}$/'],
             'timezone' => ['required', 'string', 'timezone:all'],
         ];
