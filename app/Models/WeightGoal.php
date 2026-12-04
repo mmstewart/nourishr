@@ -79,21 +79,14 @@ class WeightGoal extends Model
 
     public function getDailyAdjustmentAttribute()
     {
+        $adjustment = $this->weeklyGoal?->daily_calorie_adjustment ?? 0;
+
         // No calorie deficit for users under 18, even if an older goal asked for one.
-        if ($this->user?->isMinor() && in_array($this->weekly_goal_id, WeeklyGoal::WEIGHT_LOSS_IDS)) {
+        if ($this->user?->isMinor() && $adjustment < 0) {
             return 0;
         }
 
-        return match ($this->weekly_goal_id) {
-            1 => -250, // Lose 0.5 lbs
-            2 => -500,  // Lose 1 lb
-            3 => -750,  // Lose 1.5 lbs
-            4 => -1000, // Lose 2 lbs
-            5 => 0,     // Maintain
-            6 => 250,   // Gain 0.5 lb
-            7 => 500,   // Gain 1 lb
-            default => 0,
-        };
+        return $adjustment;
     }
 
     public function getFatGramsAttribute()

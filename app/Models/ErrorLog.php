@@ -2,20 +2,25 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Prunable;
 
+#[Fillable([
+    'user_id',
+    'url',
+    'method',
+    'exception',
+    'message',
+    'input',
+    'stack_trace',
+    'ip'
+])]
 class ErrorLog extends Model
 {
-    protected $fillable = [
-        'user_id',
-        'url',
-        'method',
-        'exception',
-        'message',
-        'input',
-        'stack_trace',
-        'ip'
-    ];
+    use Prunable;
+
+    protected $connection = 'pgsql_logs';
 
     protected function casts(): array
     {
@@ -23,6 +28,11 @@ class ErrorLog extends Model
             'input' => 'array',
             'stack_trace' => 'array',
         ];
+    }
+
+    public function prunable()
+    {
+        return static::where('created_at', '<', now()->subDays(30));
     }
 
     /**
@@ -47,9 +57,17 @@ class ErrorLog extends Model
                 'method' => request()->method(),
                 'exception' => get_class($e),
                 'message' => mb_substr($e->getMessage(), 0, 5000),
-                'input' => request()->except(['password', 'password_confirmation', 'current_password', 'code']),
+                'input' => request()->except([
+                    'password',
+                    'password_confirmation',
+                    'current_password',
+                    'code',
+                    'recovery_code',
+                    'token',
+                    'question',
+                ]),
                 // File, line, and function only: arguments can hold secrets or objects that can't be stored.
-                'stack_trace' => collect($e->getTrace())->take(10)->map(fn ($frame) => [
+                'stack_trace' => collect($e->getTrace())->take(10)->map(fn($frame) => [
                     'file' => $frame['file'] ?? null,
                     'line' => $frame['line'] ?? null,
                     'function' => isset($frame['class']) ? $frame['class'] . '::' . $frame['function'] : ($frame['function'] ?? null),

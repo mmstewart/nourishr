@@ -92,9 +92,10 @@ class CalorieSafetyTest extends TestCase
 
         $this->actingAs($teen)
             ->get(route('weight-goal.edit'))
-            ->assertInertia(fn ($page) => $page->where(
+            ->assertInertia(fn($page) => $page->where(
                 'weeklyGoals',
-                fn ($goals) => collect($goals)->pluck('id')->intersect(WeeklyGoal::WEIGHT_LOSS_IDS)->isEmpty()
+                fn($goals) => collect($goals)->isNotEmpty()
+                    && collect($goals)->every(fn($g) => $g['daily_calorie_adjustment'] >= 0)
             ));
     }
 
@@ -118,7 +119,7 @@ class CalorieSafetyTest extends TestCase
 
         $this->actingAs($adult)
             ->get(route('weight-goal.edit'))
-            ->assertInertia(fn ($page) => $page->has('weeklyGoals', WeeklyGoal::count()));
+            ->assertInertia(fn($page) => $page->has('weeklyGoals', WeeklyGoal::count()));
     }
 
     public function test_unknown_goal_and_activity_ids_are_rejected()

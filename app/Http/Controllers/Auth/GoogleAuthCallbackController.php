@@ -48,7 +48,7 @@ class GoogleAuthCallbackController extends Controller
 
             $user = $existing
                 ? $this->linkExistingAccount($existing, $googleUser->getId())
-                : User::create([
+                : User::forceCreate([
                     'google_id' => $googleUser->getId(),
                     'name' => $googleUser->getName() ?: $email,
                     'email' => $email,

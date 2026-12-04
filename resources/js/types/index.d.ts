@@ -17,21 +17,20 @@ export interface NavItem {
     isActive?: boolean;
 }
 
-export type AppPageProps<
-    T extends Record<string, unknown> = Record<string, unknown>,
-> = T & {
+export type AppPageProps<T extends Record<string, unknown> = Record<string, unknown>> = T & {
     name: string;
     auth: Auth;
     sidebarOpen: boolean;
-    flash: { success: string, error: string };
+    flash: { success: string; error: string };
     coachEnabled: boolean;
+    impersonating: boolean;
 };
 
 export interface User {
     id: number;
-    is_admin: number;
+    is_admin: boolean;
     name: string;
-    dob:string;
+    dob: string;
     height_inches: number;
     gender: string;
     country_code: string;

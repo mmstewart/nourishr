@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Exceptions\CoachBusyException;
+use App\Exceptions\CoachLimitReachedException;
 use App\Exceptions\CoachUnavailableException;
 use App\Models\CoachUsage;
 use App\Models\User;
@@ -9,6 +11,7 @@ use App\Services\Coach\ClaudeProvider;
 use App\Services\Coach\CoachProvider;
 use App\Services\Coach\CoachTools;
 use App\Services\Coach\GeminiProvider;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -33,6 +36,12 @@ class CoachService
         'gemini' => 'services.gemini.key',
         'anthropic' => 'services.anthropic.key',
     ];
+
+    /**
+     * How long one user's question holds the lock, in seconds. Keep this longer
+     * than the providers' HTTP timeout so the lock outlives the slowest answer.
+     */
+    private const LOCK_SECONDS = 90;
 
     public const SYSTEM_PROMPT = <<<'PROMPT'
         You are the Nourishr nutrition coach. Nourishr is an app where people log their meals, calories,
@@ -71,45 +80,65 @@ class CoachService
         guardian, or doctor about any weight or diet goals.
         PROMPT;
 
+    /**
+     * @throws CoachBusyException when this user already has a question being answered
+     * @throws CoachLimitReachedException when this user has used today's questions
+     * @throws CoachUnavailableException when the provider fails or returns nothing
+     */
     public function ask(User $user, string $question): string
     {
-        $tools = $user->coach_data_access ? new CoachTools($user) : null;
+        // One question at a time per user, so double-submits can't slip past the daily cap.
+        $lock = Cache::lock("coach:{$user->id}", self::LOCK_SECONDS);
 
-        $answer = $this->provider()->answer($this->systemPromptFor($user, $tools), $question, $tools);
-
-        if ($answer->text === '') {
-            // MAX_TOKENS here usually means thinking used up the whole output budget.
-            Log::warning('Coach returned an empty answer', [
-                'provider' => $answer->provider,
-                'model' => $answer->model,
-                'stop_reason' => $answer->stopReason,
-                'output_tokens' => $answer->outputTokens,
-                'thinking_tokens' => $answer->thinkingTokens,
-            ]);
-
-            throw new CoachUnavailableException("{$answer->provider} returned no text (stop reason: {$answer->stopReason}).");
+        if (! $lock->get()) {
+            throw new CoachBusyException;
         }
 
-        CoachUsage::create([
-            'user_id' => $user->id,
-            'provider' => $answer->provider,
-            'model' => $answer->model,
-            'input_tokens' => $answer->inputTokens,
-            'output_tokens' => $answer->outputTokens,
-        ]);
+        try {
+            if ($this->remainingToday($user) === 0) {
+                throw new CoachLimitReachedException;
+            }
 
-        Log::info('Coach answered', [
-            'provider' => $answer->provider,
-            'model' => $answer->model,
-            'input_tokens' => $answer->inputTokens,
-            'output_tokens' => $answer->outputTokens,
-            'thinking_tokens' => $answer->thinkingTokens,
-            'stop_reason' => $answer->stopReason,
-            // Tool names only, never the data they returned.
-            'tool_calls' => $answer->toolCalls,
-        ]);
+            $tools = $user->coach_data_access ? new CoachTools($user) : null;
 
-        return $answer->text;
+            $answer = $this->provider()->answer($this->systemPromptFor($user, $tools), $question, $tools);
+
+            if ($answer->text === '') {
+                // MAX_TOKENS here usually means thinking used up the whole output budget.
+                Log::warning('Coach returned an empty answer', [
+                    'provider' => $answer->provider,
+                    'model' => $answer->model,
+                    'stop_reason' => $answer->stopReason,
+                    'output_tokens' => $answer->outputTokens,
+                    'thinking_tokens' => $answer->thinkingTokens,
+                ]);
+
+                throw new CoachUnavailableException("{$answer->provider} returned no text (stop reason: {$answer->stopReason}).");
+            }
+
+            CoachUsage::create([
+                'user_id' => $user->id,
+                'provider' => $answer->provider,
+                'model' => $answer->model,
+                'input_tokens' => $answer->inputTokens,
+                'output_tokens' => $answer->outputTokens,
+            ]);
+
+            Log::info('Coach answered', [
+                'provider' => $answer->provider,
+                'model' => $answer->model,
+                'input_tokens' => $answer->inputTokens,
+                'output_tokens' => $answer->outputTokens,
+                'thinking_tokens' => $answer->thinkingTokens,
+                'stop_reason' => $answer->stopReason,
+                // Tool names only, never the data they returned.
+                'tool_calls' => $answer->toolCalls,
+            ]);
+
+            return $answer->text;
+        } finally {
+            $lock->release();
+        }
     }
 
     public function systemPromptFor(User $user, ?CoachTools $tools = null): string
@@ -120,9 +149,7 @@ class CoachService
             $prompt .= sprintf(self::DATA_PROMPT, $tools->today()->format('l, F j, Y'));
         }
 
-        $isTeen = $user->age !== null && $user->age < 18;
-
-        return $isTeen ? $prompt.self::TEEN_PROMPT : $prompt;
+        return $user->isMinor() ? $prompt . self::TEEN_PROMPT : $prompt;
     }
 
     /**

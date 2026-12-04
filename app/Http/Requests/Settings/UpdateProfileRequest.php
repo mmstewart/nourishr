@@ -30,8 +30,9 @@ class UpdateProfileRequest extends FormRequest
                 Rule::unique(User::class)->ignore($this->user()->id),
             ],
             'gender' => ['required'],
-            'country_code' => ['required'],
-            'timezone' => ['required'],
+            'country_code' => ['required', 'regex:/^[A-Z]{2}$/'],
+            'timezone' => ['required', 'timezone:all'],
+
         ];
     }
 

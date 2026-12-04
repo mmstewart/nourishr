@@ -47,7 +47,7 @@ class ImpersonateTest extends TestCase
     {
         $user = User::factory()->create();
 
-        $this->actingAs($this->admin())->get('/impersonate/'.$user->id)->assertMethodNotAllowed();
+        $this->actingAs($this->admin())->get('/impersonate/' . $user->id)->assertMethodNotAllowed();
     }
 
     public function test_guests_are_redirected_to_login(): void
@@ -55,5 +55,42 @@ class ImpersonateTest extends TestCase
         $user = User::factory()->create();
 
         $this->post(route('impersonate', $user))->assertRedirect(route('login'));
+    }
+
+    public function test_admins_can_stop_impersonating_and_return_to_their_account(): void
+    {
+        $admin = $this->admin();
+        $user = User::factory()->create();
+
+        $this->actingAs($admin)->post(route('impersonate', $user));
+
+        $this->assertAuthenticatedAs($user);
+        $this->assertSame($admin->id, session('impersonator_id'));
+
+        $this->post(route('impersonate.stop'))->assertRedirect(route('dashboard'));
+
+        $this->assertAuthenticatedAs($admin);
+        $this->assertFalse(session()->has('impersonator_id'));
+    }
+
+    public function test_stopping_without_an_impersonation_in_progress_is_forbidden(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)->post(route('impersonate.stop'))->assertForbidden();
+        $this->assertAuthenticatedAs($user);
+    }
+
+    public function test_admins_cannot_impersonate_while_already_impersonating(): void
+    {
+        $admin = $this->admin();
+        $user = User::factory()->create();
+
+        $this->actingAs($admin)
+            ->withSession(['impersonator_id' => $admin->id])
+            ->post(route('impersonate', $user))
+            ->assertForbidden();
+
+        $this->assertAuthenticatedAs($admin);
     }
 }
