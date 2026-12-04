@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { edit } from '@/routes/profile';
 import { send } from '@/routes/verification';
-import { Head, useForm, usePage } from '@inertiajs/vue3';
+import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import axios from 'axios';
 import { computed, ref, watch } from 'vue';
 
@@ -260,8 +260,10 @@ function submit() {
                         <FieldDescription v-if="mustVerifyEmail && !user.email_verified_at">
                             <p class="-mt-4 text-sm text-muted-foreground">
                                 Your email address is unverified.
-                                <Button :href="send().url" method="post" variant="link" class="cursor-pointer p-0!">
-                                    Click here to resend the verification email.
+                                <Button as-child variant="link" class="h-auto cursor-pointer p-0!">
+                                    <Link :href="send().url" method="post" as="button" type="button" preserve-scroll>
+                                        Click here to resend the verification email.
+                                    </Link>
                                 </Button>
                             </p>
                             <div
