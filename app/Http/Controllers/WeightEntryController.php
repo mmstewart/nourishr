@@ -24,6 +24,17 @@ class WeightEntryController extends Controller
 
         $journeyStart = now()->parse($weightGoal->start_date, $userNow->timezone)->startOfDay();
 
+        // Entries logged before the goal was set (backfilled) should still appear on the chart
+        $firstEntryDate = WeightEntry::whereUserId(auth()->id())->min('date');
+
+        if ($firstEntryDate) {
+            $firstEntryStart = now()->parse($firstEntryDate, $userNow->timezone)->startOfDay();
+
+            if ($firstEntryStart->lt($journeyStart)) {
+                $journeyStart = $firstEntryStart;
+            }
+        }
+
         // 1. Determine Chart Bounds
         $requestedStart = $range === 'all'
             ? $journeyStart->copy()
