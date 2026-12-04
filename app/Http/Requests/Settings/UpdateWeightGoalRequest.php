@@ -16,7 +16,7 @@ class UpdateWeightGoalRequest extends FormRequest
                 'integer',
                 // Users under 18 can't choose weight-loss goals.
                 Rule::exists('weekly_goals', 'id')->where(
-                    fn($q) => $this->user()?->isMinor() ? $q->where('calorie_adjustment', '>=', 0) : $q
+                    fn($q) => $this->user()?->isMinor() ? $q->where('daily_calorie_adjustment', '>=', 0) : $q
                 ),
             ],
             'activity_level_id' => ['required', 'integer', Rule::exists('activity_levels', 'id')],

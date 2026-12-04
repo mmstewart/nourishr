@@ -14,7 +14,10 @@ class WeightEntryController extends Controller
     {
         $this->authorize('viewAny', WeightEntry::class);
 
-        $range = request()->query('range', '7');
+        $range = in_array(request()->query('range'), ['7', '30', '90', 'all'], true)
+            ? request()->query('range')
+            : '7';
+
         $userNow = now()->inUserTimezone()->startOfDay();
 
         $weightGoal = WeightGoal::whereUserId(auth()->id())->firstOrFail();
@@ -34,10 +37,10 @@ class WeightEntryController extends Controller
             ->get()
             ->keyBy('date');
 
-        $lastWeight = WeightEntry::whereUserId(auth()->id())
+        $lastWeight = (float) (WeightEntry::whereUserId(auth()->id())
             ->where('date', '<', $chartStart->format('Y-m-d'))
             ->latest('date')
-            ->value('weight') ?? $weightGoal->start_weight;
+            ->value('weight') ?? $weightGoal->start_weight);
 
         // 3. Generate Chart Points
         $chartData = [];

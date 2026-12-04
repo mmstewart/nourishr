@@ -21,7 +21,7 @@ class WeeklyGoal extends Model
     protected function availableFor(Builder $query, User $user): Builder
     {
         return $user->isMinor()
-            ? $query->where('calorie_adjustment', '>=', 0)
+            ? $query->where('daily_calorie_adjustment', '>=', 0)
             : $query;
     }
 }

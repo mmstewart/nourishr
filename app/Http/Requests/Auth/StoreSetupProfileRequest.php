@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Auth;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreSetupProfileRequest extends FormRequest
 {
@@ -18,9 +19,9 @@ class StoreSetupProfileRequest extends FormRequest
             'feet' => ['required', 'integer', 'min:1', 'max:8'],
             'inches' => ['required', 'integer', 'min:0', 'max:11'],
             'height_inches' => ['required', 'integer'],
-            'gender' => ['required'],
-            'country_code' => ['required', 'regex:/^[A-Z]{2}$/'],
-            'timezone' => ['required', 'timezone:all'],
+            'gender' => ['required', Rule::in(['male', 'female', 'other'])],
+            'country_code' => ['required', 'string', 'regex:/^[A-Z]{2}$/'],
+            'timezone' => ['required', 'string', 'timezone:all'],
         ];
     }
 

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreNutritionEntryRequest;
 use App\Http\Requests\UpdateNutritionEntryRequest;
 use App\Models\NutritionEntry;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 
@@ -139,7 +140,7 @@ class NutritionEntryController extends Controller
             'fats' => $nutritionEntry->fats,
             'serving_size' => $nutritionEntry->serving_size,
             'quantity' => $nutritionEntry->quantity,
-            'date' => now()->parse($nutritionEntry->date)->inUserTimezone()->format('F jS, Y'),
+            'date' => CarbonImmutable::parse($nutritionEntry->date)->format('F jS, Y'),
             'time' => $nutritionEntry->created_at->inUserTimezone()->format('g:i A'),
         ];
 

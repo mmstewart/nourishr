@@ -13,13 +13,6 @@ class CalorieSafetyTest extends TestCase
 {
     use RefreshDatabase;
 
-    protected function setUp(): void
-    {
-        parent::setUp();
-
-        $this->seed();
-    }
-
     private function goalFor(User $user, int $weeklyGoalId, float $weight = 110, int $activityLevelId = 1): WeightGoal
     {
         return $user->weightGoal()->create([

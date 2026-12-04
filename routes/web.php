@@ -38,12 +38,12 @@ Route::middleware(['auth', 'setup.incomplete', 'verified'])->group(function () {
     Route::post('feedback', FeedbackController::class)->middleware('throttle:6,1')->name('feedback.store');
     Route::get('foodfacts', FoodFactsController::class)->name('foodfacts');
     Route::resource('nutrition-entries', NutritionEntryController::class);
-    Route::resource('weight-entries', WeightEntryController::class);
+    Route::resource('weight-entries', WeightEntryController::class)->except(['show', 'destroy']);;
 
     Route::middleware('coach.enabled')->group(function () {
         Route::get('coach', [CoachController::class, 'index'])->name('coach');
         Route::post('coach', [CoachController::class, 'store'])->middleware('throttle:10,1')->name('coach.ask');
-        Route::patch('coach/data-access', CoachDataAccessController::class)->name('coach.data-access');
+        Route::put('coach/data-access', CoachDataAccessController::class)->name('coach.data-access');
     });
 });
 

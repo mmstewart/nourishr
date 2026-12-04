@@ -10,9 +10,9 @@ class StoreContactRequest extends FormRequest
     public function rules()
     {
         return [
-            'name' => ['required', 'max:255', 'blasp_check'],
-            'email' => ['required', 'lowercase', Email::default(), 'max:255'],
-            'message' => ['required', 'min:10'],
+            'name' => ['required', 'string', 'max:255', 'blasp_check'],
+            'email' => ['required', 'string', 'lowercase', Email::default(), 'max:255'],
+            'message' => ['required', 'string', 'min:10', 'max:5000'],
         ];
     }
 }

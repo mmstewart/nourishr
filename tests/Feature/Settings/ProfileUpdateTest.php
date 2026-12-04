@@ -28,8 +28,8 @@ class ProfileUpdateTest extends TestCase
         $data = User::factory()->completed()->make([
             'name' => 'Test User',
             'dob' => '1995-05-15',
-            'feet' => 6,
-            'inches' => 2,
+            'feet' => 5,
+            'inches' => 10,
             'timezone' => 'America/Chicago',
         ])->toArray();
 

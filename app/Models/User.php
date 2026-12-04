@@ -61,7 +61,7 @@ class User extends Authenticatable implements MustVerifyEmail
 
     public function weightGoal()
     {
-        return $this->hasOne(WeightGoal::class);
+        return $this->hasOne(WeightGoal::class)->chaperone();
     }
 
     public function getAgeAttribute()

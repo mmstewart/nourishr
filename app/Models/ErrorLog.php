@@ -20,7 +20,7 @@ class ErrorLog extends Model
 {
     use Prunable;
 
-    protected $connection = 'pgsql_logs';
+    // protected $connection = 'pgsql_logs';
 
     protected function casts(): array
     {
@@ -79,5 +79,15 @@ class ErrorLog extends Model
         } finally {
             $recording = false;
         }
+    }
+
+    /**
+     * Production logs on a separate connection so they survive rolled-back
+     * transactions. In tests, use the default connection so RefreshDatabase's
+     * open transaction can't block the insert.
+     */
+    public function getConnectionName(): ?string
+    {
+        return app()->runningUnitTests() ? null : 'pgsql_logs';
     }
 }

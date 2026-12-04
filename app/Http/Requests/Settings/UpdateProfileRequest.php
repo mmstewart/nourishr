@@ -9,10 +9,18 @@ use Illuminate\Validation\Rules\Email;
 
 class UpdateProfileRequest extends FormRequest
 {
+    protected function prepareForValidation(): void
+    {
+        $this->merge([
+            'email' => strtolower((string) $this->input('email')),
+            'height_inches' => ((int) $this->input('feet')) * 12 + (int) $this->input('inches'),
+        ]);
+    }
+
     public function rules()
     {
         return [
-            'name' => ['required', 'max:255', 'blasp_check'],
+            'name' => ['required', 'string', 'max:255', 'blasp_check'],
             'dob' => [
                 'required',
                 'date',
@@ -24,14 +32,15 @@ class UpdateProfileRequest extends FormRequest
             'height_inches' => ['required', 'integer'],
             'email' => [
                 'required',
+                'string',
                 'lowercase',
                 Email::default(),
                 'max:255',
                 Rule::unique(User::class)->ignore($this->user()->id),
             ],
-            'gender' => ['required'],
-            'country_code' => ['required', 'regex:/^[A-Z]{2}$/'],
-            'timezone' => ['required', 'timezone:all'],
+            'gender' => ['required', 'string', Rule::in(['male', 'female', 'other'])],
+            'country_code' => ['required', 'string', 'regex:/^[A-Z]{2}$/'],
+            'timezone' => ['required', 'string', 'timezone:all'],
 
         ];
     }
