@@ -23,7 +23,7 @@ class UpdateWeightGoalRequest extends FormRequest
             'current_weight' => ['required', 'decimal:0,2', 'min:30', 'max:999'],
             'goal_weight' => [
                 'required',
-                'decimal:0,1',
+                'decimal:0,2',
                 'min:30',
                 'max:999',
                 Rule::when($this->user()?->isMinor(), ['gte:current_weight']),

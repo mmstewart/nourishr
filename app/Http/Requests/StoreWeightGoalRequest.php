@@ -20,10 +20,10 @@ class StoreWeightGoalRequest extends FormRequest
                 ),
             ],
             'activity_level_id' => ['required', 'integer', Rule::exists('activity_levels', 'id')],
-            'current_weight' => ['required', 'decimal:0,1', 'min:30', 'max:999'],
+            'current_weight' => ['required', 'decimal:0,2', 'min:30', 'max:999'],
             'goal_weight' => [
                 'required',
-                'decimal:0,1',
+                'decimal:0,2',
                 'min:30',
                 'max:999',
                 Rule::when($this->user()?->isMinor(), ['gte:current_weight']),
