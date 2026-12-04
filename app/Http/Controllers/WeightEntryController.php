@@ -14,7 +14,7 @@ class WeightEntryController extends Controller
     {
         $this->authorize('viewAny', WeightEntry::class);
 
-        $range = in_array(request()->query('range'), ['7', '30', '90', 'all'], true)
+        $range = in_array(request()->query('range'), ['7', '30', '90', '365', 'all'], true)
             ? request()->query('range')
             : '7';
 
