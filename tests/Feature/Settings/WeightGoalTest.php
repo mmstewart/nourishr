@@ -43,7 +43,6 @@ class WeightGoalTest extends TestCase
         $response = $this->actingAs($user)->put(route('weight-goal.update'), [
             'weekly_goal_id' => 2,
             'activity_level_id' => 4,
-            'current_weight' => 175.5,
             'goal_weight' => 165,
         ]);
 
@@ -51,7 +50,6 @@ class WeightGoalTest extends TestCase
 
         $this->assertDatabaseHas('weight_goals', [
             'user_id' => $user->id,
-            'current_weight' => 175.5,
             'goal_weight' => 165,
             'weekly_goal_id' => 2,
         ]);
@@ -62,10 +60,75 @@ class WeightGoalTest extends TestCase
         $user = User::factory()->completed()->create();
 
         $response = $this->actingAs($user)->put(route('weight-goal.update'), [
-            'current_weight' => 'not-a-number',
             'goal_weight' => 1000,
         ]);
 
-        $response->assertSessionHasErrors(['current_weight', 'goal_weight']);
+        $response->assertSessionHasErrors(['goal_weight']);
+    }
+
+    public function test_calorie_targets_use_the_latest_logged_weight()
+    {
+        $this->seed();
+
+        $user = User::factory()->completed()->create();
+
+        $user->weightGoal()->create([
+            'weekly_goal_id' => 5,
+            'activity_level_id' => 1,
+            'start_weight' => 200,
+            'current_weight' => 200,
+            'goal_weight' => 180,
+            'start_date' => now()->subWeek(),
+        ]);
+
+        $startingBmr = $user->weightGoal()->first()->bmr;
+
+        $user->weightEntries()->create(['date' => now()->subWeek()->format('Y-m-d'), 'weight' => 200]);
+        $user->weightEntries()->create(['date' => now()->format('Y-m-d'), 'weight' => 180]);
+
+        $this->assertSame(180.0, $user->currentWeight());
+
+        // 20 lbs lighter is ~9.07 kg, and Mifflin-St Jeor weights that at 10 kcal/kg.
+        $this->assertEqualsWithDelta($startingBmr - 91, $user->weightGoal()->first()->bmr, 1);
+    }
+
+    public function test_current_weight_falls_back_to_start_weight_without_entries()
+    {
+        $user = User::factory()->completed()->create();
+
+        $user->weightGoal()->create([
+            'weekly_goal_id' => 1,
+            'activity_level_id' => 1,
+            'start_weight' => 200,
+            'current_weight' => 200,
+            'goal_weight' => 180,
+            'start_date' => now(),
+        ]);
+
+        $this->assertSame(200.0, $user->fresh()->currentWeight());
+    }
+
+    public function test_minors_cannot_set_a_goal_below_their_latest_weight()
+    {
+        $this->seed();
+
+        $teen = User::factory()->completed()->create(['dob' => now()->subYears(15)->format('Y-m-d')]);
+
+        $teen->weightGoal()->create([
+            'weekly_goal_id' => 5,
+            'activity_level_id' => 1,
+            'start_weight' => 150,
+            'current_weight' => 150,
+            'goal_weight' => 150,
+            'start_date' => now(),
+        ]);
+
+        $teen->weightEntries()->create(['date' => now()->format('Y-m-d'), 'weight' => 155]);
+
+        $this->actingAs($teen)->put(route('weight-goal.update'), [
+            'weekly_goal_id' => 5,
+            'activity_level_id' => 1,
+            'goal_weight' => 152,
+        ])->assertSessionHasErrors('goal_weight');
     }
 }

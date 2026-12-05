@@ -61,6 +61,17 @@ class WeightGoal extends Model
         return $this->belongsTo(User::class);
     }
 
+    /**
+     * Cached per instance: BMR is read several times when the calorie and macro
+     * targets are serialized, and each read would otherwise query weight entries.
+     */
+    protected ?float $resolvedCurrentWeight = null;
+
+    public function currentWeight(): float
+    {
+        return $this->resolvedCurrentWeight ??= $this->user->currentWeight() ?? (float) $this->start_weight;
+    }
+
     public function getBMRAttribute()
     {
         // Mifflin-St Jeor Equation
@@ -68,7 +79,7 @@ class WeightGoal extends Model
 
         $heightInCM = $this->user->height_inches * 2.54;
 
-        $weightInKG = $this->current_weight / 2.20462;
+        $weightInKG = $this->currentWeight() / 2.20462;
 
         return round((10 * $weightInKG) + (6.25 * $heightInCM) - (5 * $this->user->age) + $gender);
     }

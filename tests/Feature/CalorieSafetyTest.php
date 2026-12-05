@@ -100,7 +100,6 @@ class CalorieSafetyTest extends TestCase
         $this->actingAs($teen)->put(route('weight-goal.update'), [
             'weekly_goal_id' => 2,
             'activity_level_id' => 3,
-            'current_weight' => 150,
             'goal_weight' => 140,
         ])->assertSessionHasErrors('weekly_goal_id');
     }
@@ -123,7 +122,6 @@ class CalorieSafetyTest extends TestCase
         $this->actingAs($adult)->put(route('weight-goal.update'), [
             'weekly_goal_id' => 99,
             'activity_level_id' => 99,
-            'current_weight' => 150,
             'goal_weight' => 140,
         ])->assertSessionHasErrors(['weekly_goal_id', 'activity_level_id']);
     }

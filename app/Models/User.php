@@ -59,6 +59,22 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->hasMany(WeightEntry::class);
     }
 
+    /**
+     * The user's weight right now: their most recent weight entry, falling back to the
+     * weight they started their goal at. This is the single source of truth for
+     * "current weight"; weight_goals.current_weight is no longer read.
+     */
+    public function currentWeight(): ?float
+    {
+        $latest = $this->weightEntries()->latest('date')->value('weight');
+
+        if ($latest !== null) {
+            return (float) $latest;
+        }
+
+        return $this->weightGoal?->start_weight !== null ? (float) $this->weightGoal->start_weight : null;
+    }
+
     public function weightGoal()
     {
         return $this->hasOne(WeightGoal::class)->chaperone();

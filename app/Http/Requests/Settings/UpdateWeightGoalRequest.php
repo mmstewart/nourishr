@@ -20,13 +20,13 @@ class UpdateWeightGoalRequest extends FormRequest
                 ),
             ],
             'activity_level_id' => ['required', 'integer', Rule::exists('activity_levels', 'id')],
-            'current_weight' => ['required', 'decimal:0,2', 'min:30', 'max:999'],
             'goal_weight' => [
                 'required',
                 'decimal:0,2',
                 'min:30',
                 'max:999',
-                Rule::when($this->user()?->isMinor(), ['gte:current_weight']),
+                // Users under 18 can't set a goal below their current (latest logged) weight.
+                Rule::when($this->user()?->isMinor(), fn() => ['min:' . ($this->user()->currentWeight() ?? 30)]),
             ],
         ];
     }
