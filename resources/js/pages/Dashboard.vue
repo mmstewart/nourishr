@@ -282,7 +282,7 @@ watch(
                             <div class="h-2"></div>
                         </div>
                         <div class="mb-2 flex justify-between">
-                            <span class="text-sm text-muted-foreground">{{ user.weight_goal.current_weight }} lbs</span>
+                            <span class="text-sm text-muted-foreground">{{ user.weight_goal.start_weight }} lbs</span>
                             <span class="text-sm font-medium tabular-nums">{{ user.weight_goal.goal_weight }} lbs</span>
                         </div>
                         <Progress

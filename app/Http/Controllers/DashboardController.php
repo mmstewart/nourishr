@@ -13,11 +13,10 @@ class DashboardController extends Controller
 
         $user = auth()->user()->load([
             'weightGoal',
-            'weightEntries' => fn($query) => $query->latest('date')->limit(1),
             'nutritionEntries' => fn($query) => $query->where('date', $today),
         ]);
 
-        $latestWeight = $user->weightEntries->first()?->weight ?? $user->weightGoal->start_weight;
+        $latestWeight = $user->currentWeight();
 
         return Inertia::render('Dashboard', [
             'user' => $user,

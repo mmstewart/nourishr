@@ -14,12 +14,26 @@ class WeightEntryController extends Controller
     {
         $this->authorize('viewAny', WeightEntry::class);
 
-        $range = request()->query('range', '7');
+        $range = in_array(request()->query('range'), ['7', '30', '90', '365', 'all'], true)
+            ? request()->query('range')
+            : '7';
+
         $userNow = now()->inUserTimezone()->startOfDay();
 
         $weightGoal = WeightGoal::whereUserId(auth()->id())->firstOrFail();
 
         $journeyStart = now()->parse($weightGoal->start_date, $userNow->timezone)->startOfDay();
+
+        // Entries logged before the goal was set (backfilled) should still appear on the chart
+        $firstEntryDate = WeightEntry::whereUserId(auth()->id())->min('date');
+
+        if ($firstEntryDate) {
+            $firstEntryStart = now()->parse($firstEntryDate, $userNow->timezone)->startOfDay();
+
+            if ($firstEntryStart->lt($journeyStart)) {
+                $journeyStart = $firstEntryStart;
+            }
+        }
 
         // 1. Determine Chart Bounds
         $requestedStart = $range === 'all'
@@ -34,10 +48,10 @@ class WeightEntryController extends Controller
             ->get()
             ->keyBy('date');
 
-        $lastWeight = WeightEntry::whereUserId(auth()->id())
+        $lastWeight = (float) (WeightEntry::whereUserId(auth()->id())
             ->where('date', '<', $chartStart->format('Y-m-d'))
             ->latest('date')
-            ->value('weight') ?? $weightGoal->start_weight;
+            ->value('weight') ?? $weightGoal->start_weight);
 
         // 3. Generate Chart Points
         $chartData = [];
@@ -102,7 +116,11 @@ class WeightEntryController extends Controller
 
         $validated = $request->validated();
 
-        $request->user()->weightEntries()->create($validated);
+        // One entry per day: logging a weight on a date that already has one replaces it
+        $request->user()->weightEntries()->updateOrCreate(
+            ['date' => now()->parse($validated['date'])->toDateString()],
+            ['weight' => $validated['weight']],
+        );
 
         return to_route('weight-entries.index');
     }

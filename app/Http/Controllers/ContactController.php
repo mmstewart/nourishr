@@ -7,6 +7,7 @@ use App\Mail\ContactNotification;
 use App\Mail\ContactReceived;
 use App\Models\Contact;
 use Illuminate\Support\Facades\Mail;
+use Throwable;
 
 class ContactController extends Controller
 {
@@ -22,8 +23,12 @@ class ContactController extends Controller
 
         $contact = Contact::create($validated);
 
-        Mail::to($contact->email)->send(new ContactReceived($contact));
-        Mail::to(config('mail.contact_address'))->send(new ContactNotification($contact));
+        try {
+            Mail::to(config('mail.contact_address'))->send(new ContactNotification($contact));
+            Mail::to($contact->email)->send(new ContactReceived());
+        } catch (Throwable $e) {
+            report($e);
+        }
 
         return $request->user()
             ? to_route('dashboard')->with('success', $message)

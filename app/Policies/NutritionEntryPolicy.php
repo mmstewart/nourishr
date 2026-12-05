@@ -31,14 +31,4 @@ class NutritionEntryPolicy
     {
         return $user->id === $nutritionEntry->user_id;
     }
-
-    public function restore(User $user, NutritionEntry $nutritionEntry)
-    {
-        //
-    }
-
-    public function forceDelete(User $user, NutritionEntry $nutritionEntry)
-    {
-        //
-    }
 }

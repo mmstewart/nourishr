@@ -13,20 +13,12 @@ class CalorieSafetyTest extends TestCase
 {
     use RefreshDatabase;
 
-    protected function setUp(): void
-    {
-        parent::setUp();
-
-        $this->seed();
-    }
-
     private function goalFor(User $user, int $weeklyGoalId, float $weight = 110, int $activityLevelId = 1): WeightGoal
     {
         return $user->weightGoal()->create([
             'weekly_goal_id' => $weeklyGoalId,
             'activity_level_id' => $activityLevelId,
             'start_weight' => $weight,
-            'current_weight' => $weight,
             'goal_weight' => $weight - 10,
             'start_date' => now(),
         ])->fresh();
@@ -92,9 +84,10 @@ class CalorieSafetyTest extends TestCase
 
         $this->actingAs($teen)
             ->get(route('weight-goal.edit'))
-            ->assertInertia(fn ($page) => $page->where(
+            ->assertInertia(fn($page) => $page->where(
                 'weeklyGoals',
-                fn ($goals) => collect($goals)->pluck('id')->intersect(WeeklyGoal::WEIGHT_LOSS_IDS)->isEmpty()
+                fn($goals) => collect($goals)->isNotEmpty()
+                    && collect($goals)->every(fn($g) => $g['daily_calorie_adjustment'] >= 0)
             ));
     }
 
@@ -106,7 +99,6 @@ class CalorieSafetyTest extends TestCase
         $this->actingAs($teen)->put(route('weight-goal.update'), [
             'weekly_goal_id' => 2,
             'activity_level_id' => 3,
-            'current_weight' => 150,
             'goal_weight' => 140,
         ])->assertSessionHasErrors('weekly_goal_id');
     }
@@ -118,7 +110,7 @@ class CalorieSafetyTest extends TestCase
 
         $this->actingAs($adult)
             ->get(route('weight-goal.edit'))
-            ->assertInertia(fn ($page) => $page->has('weeklyGoals', WeeklyGoal::count()));
+            ->assertInertia(fn($page) => $page->has('weeklyGoals', WeeklyGoal::count()));
     }
 
     public function test_unknown_goal_and_activity_ids_are_rejected()
@@ -129,7 +121,6 @@ class CalorieSafetyTest extends TestCase
         $this->actingAs($adult)->put(route('weight-goal.update'), [
             'weekly_goal_id' => 99,
             'activity_level_id' => 99,
-            'current_weight' => 150,
             'goal_weight' => 140,
         ])->assertSessionHasErrors(['weekly_goal_id', 'activity_level_id']);
     }

@@ -214,7 +214,7 @@ class CoachTools
 
         return [
             'start_weight_lbs' => (float) $goal->start_weight,
-            'current_weight_lbs' => (float) $goal->current_weight,
+            'current_weight_lbs' => $this->user->currentWeight(),
             'goal_weight_lbs' => (float) $goal->goal_weight,
             'weekly_goal' => $goal->weeklyGoal?->name,
             'activity_level' => $goal->activityLevel?->name,

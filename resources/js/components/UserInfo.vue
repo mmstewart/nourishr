@@ -1,28 +1,28 @@
 <script setup lang="ts">
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useInitials } from '@/composables/useInitials';
 import type { User } from '@/types';
+import { computed } from 'vue';
 
 interface Props {
     user: User;
     showEmail?: boolean;
 }
 
-withDefaults(defineProps<Props>(), {
+const props = withDefaults(defineProps<Props>(), {
     showEmail: false,
 });
 
 const { getInitials } = useInitials();
 
-const avatarURL = import.meta.env.VITE_LARAVEL_AVATARS_URL;
+// Fall back to the hosted service if the env var is missing, so we never request "undefined/1"
+const avatarBase = import.meta.env.VITE_LARAVEL_AVATARS_URL || 'https://avatars.laravel.cloud';
+const avatarSrc = computed(() => `${avatarBase.replace(/\/$/, '')}/${props.user.id}?vibe=stealth`);
 </script>
 
 <template>
     <Avatar class="h-8 w-8 overflow-hidden rounded-md">
-        <img
-            :src="avatarURL + '/' + user.id + '?vibe=stealth'"
-            :alt="`${user.name}'s avatar`"
-            class="aspect-square size-full" />
+        <AvatarImage :src="avatarSrc" :alt="`${user.name}'s avatar`" class="aspect-square size-full" />
         <AvatarFallback class="rounded-md text-black dark:text-white">
             {{ getInitials(user.name) }}
         </AvatarFallback>

@@ -33,11 +33,12 @@ class AppServiceProvider extends ServiceProvider
             return $this->tz(auth()->user()?->timezone ?? config('app.timezone_display'));
         });
 
-        // DNS lookups need internet access and reject example.com, so only run them in production
+        // Check the domain can receive mail (catches typos like gmail.co). Skipped in tests,
+        // which have no internet access and use example.com, a domain that rejects all mail.
         Email::defaults(function () {
             $rule = (new Email)->rfcCompliant();
 
-            return app()->isProduction() ? $rule->validateMxRecord() : $rule;
+            return app()->runningUnitTests() ? $rule : $rule->validateMxRecord();
         });
 
         Gate::define('impersonate', fn (User $admin, User $target) => $admin->is_admin && ! $target->is_admin);
