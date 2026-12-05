@@ -35,7 +35,6 @@ class WeightGoalTest extends TestCase
             'weekly_goal_id' => 1,
             'activity_level_id' => 1,
             'start_weight' => 200,
-            'current_weight' => 200,
             'goal_weight' => 180,
             'start_date' => now(),
         ]);
@@ -76,7 +75,6 @@ class WeightGoalTest extends TestCase
             'weekly_goal_id' => 5,
             'activity_level_id' => 1,
             'start_weight' => 200,
-            'current_weight' => 200,
             'goal_weight' => 180,
             'start_date' => now()->subWeek(),
         ]);
@@ -100,7 +98,6 @@ class WeightGoalTest extends TestCase
             'weekly_goal_id' => 1,
             'activity_level_id' => 1,
             'start_weight' => 200,
-            'current_weight' => 200,
             'goal_weight' => 180,
             'start_date' => now(),
         ]);
@@ -118,7 +115,6 @@ class WeightGoalTest extends TestCase
             'weekly_goal_id' => 5,
             'activity_level_id' => 1,
             'start_weight' => 150,
-            'current_weight' => 150,
             'goal_weight' => 150,
             'start_date' => now(),
         ]);

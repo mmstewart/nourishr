@@ -62,7 +62,7 @@ class User extends Authenticatable implements MustVerifyEmail
     /**
      * The user's weight right now: their most recent weight entry, falling back to the
      * weight they started their goal at. This is the single source of truth for
-     * "current weight"; weight_goals.current_weight is no longer read.
+     * "current weight".
      */
     public function currentWeight(): ?float
     {

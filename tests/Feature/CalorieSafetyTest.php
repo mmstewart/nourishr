@@ -19,7 +19,6 @@ class CalorieSafetyTest extends TestCase
             'weekly_goal_id' => $weeklyGoalId,
             'activity_level_id' => $activityLevelId,
             'start_weight' => $weight,
-            'current_weight' => $weight,
             'goal_weight' => $weight - 10,
             'start_date' => now(),
         ])->fresh();

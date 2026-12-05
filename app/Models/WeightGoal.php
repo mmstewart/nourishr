@@ -19,7 +19,6 @@ use Illuminate\Database\Eloquent\Model;
 #[Hidden(['user', 'activityLevel', 'weeklyGoal'])]
 #[Fillable([
     'activity_level_id',
-    'current_weight',
     'goal_weight',
     'start_weight',
     'start_date',
@@ -41,7 +40,6 @@ class WeightGoal extends Model
     {
         return [
             'start_weight' => 'float',
-            'current_weight' => 'float',
             'goal_weight' => 'float',
         ];
     }

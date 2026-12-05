@@ -51,7 +51,6 @@ export interface WeightGoal {
     user_id: number;
     start_date: string;
     start_weight: number;
-    current_weight: number;
     goal_weight: number;
     weekly_goal_id: number;
     activity_level_id: number;

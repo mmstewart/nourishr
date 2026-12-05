@@ -20,7 +20,6 @@ class SetupWeightGoalController extends Controller
                 'weekly_goal_id' => $validated['weekly_goal_id'],
                 'activity_level_id' => $validated['activity_level_id'],
                 'start_weight' => $validated['current_weight'],
-                'current_weight' => $validated['current_weight'],
                 'goal_weight' => $validated['goal_weight'],
                 'start_date' => $date,
             ]);
