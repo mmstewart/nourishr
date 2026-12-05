@@ -16,7 +16,9 @@ class NutritionEntryController extends Controller
     {
         $this->authorize('viewAny', NutritionEntry::class);
 
-        $range = request()->query('range', '7');
+        $range = in_array(request()->query('range'), ['7', '30', '90', '365', 'all'], true)
+            ? request()->query('range')
+            : '7';
         $userNow = now()->inUserTimezone()->startOfDay();
 
         $firstEntry = NutritionEntry::whereUserId(auth()->id())
@@ -67,6 +69,13 @@ class NutritionEntryController extends Controller
             'calories' => (int) ($chartEntries[$today] ?? 0),
         ];
 
+        // Average over every day in the range that has entries, not the chart's sampled
+        // points. Days with nothing logged are skipped rather than counted as 0, and today
+        // is left out until it's over since it's usually incomplete.
+        $loggedDays = $chartEntries->reject(fn($calories, $date) => $date === $today);
+
+        $averageCalories = $loggedDays->isNotEmpty() ? (int) round($loggedDays->avg()) : null;
+
         // 4. Entries list (most recent 50, grouped by meal)
         $nutritionEntries = NutritionEntry::whereUserId(auth()->id())
             ->latest('date')
@@ -92,6 +101,7 @@ class NutritionEntryController extends Controller
 
         return Inertia::render('nutrition-entries/Index', [
             'chartData' => $chartData,
+            'averageCalories' => $averageCalories,
             'nutritionEntries' => $nutritionEntries,
             'filters' => ['range' => $range],
             'today' => now()->inUserTimezone()->format('Y-m-d')

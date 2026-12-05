@@ -22,6 +22,7 @@ const props = defineProps<{
     class?: HTMLAttributes['class'];
     nutritionEntries: NutritionGroup[];
     chartData: any[];
+    averageCalories: number | null;
     filters: { range: string };
     today: string;
 }>();
@@ -50,14 +51,6 @@ const todayCalories = computed(() => {
     return todayGroup ? todayGroup.total_calories : 0;
 });
 
-const avgCalories = computed(() => {
-    if (!props.chartData.length) return null;
-
-    const total = props.chartData.reduce((sum, day) => sum + day.calories, 0);
-
-    return Math.round(total / props.chartData.length);
-});
-
 watch(timeRange, (newRange) => {
     router.get(
         '/nutrition-entries',
@@ -65,7 +58,7 @@ watch(timeRange, (newRange) => {
         {
             preserveState: false,
             preserveScroll: true,
-            only: ['chartData', 'filters', 'nutritionEntries'],
+            only: ['chartData', 'averageCalories', 'filters', 'nutritionEntries'],
         },
     );
 });
@@ -104,7 +97,7 @@ watch(timeRange, (newRange) => {
                             }}
                         </CardDescription>
                         <CardTitle class="text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">
-                            {{ avgCalories }} kcal
+                            {{ averageCalories !== null ? `${averageCalories} kcal` : '—' }}
                         </CardTitle>
                     </CardHeader>
                 </Card>

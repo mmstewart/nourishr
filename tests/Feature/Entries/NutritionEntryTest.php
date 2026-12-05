@@ -280,4 +280,85 @@ class NutritionEntryTest extends TestCase
             'id' => $entry->id
         ]);
     }
+
+    private function logCalories(User $user, string $date, int $calories): void
+    {
+        $user->nutritionEntries()->create([
+            'date' => $date,
+            'food_item' => 'Food',
+            'serving_size' => '1 serving',
+            'quantity' => 1,
+            'meal_type' => 'lunch',
+            'calories' => $calories,
+            'protein' => 0,
+            'carbohydrates' => 0,
+            'fats' => 0,
+        ]);
+    }
+
+    private function userWithGoal(): User
+    {
+        $user = User::factory()->completed()->create();
+
+        $user->weightGoal()->create([
+            'weekly_goal_id' => 1,
+            'activity_level_id' => 3,
+            'start_weight' => 180,
+            'goal_weight' => 160,
+            'start_date' => now(),
+        ]);
+
+        return $user;
+    }
+
+    public function test_average_calories_skips_unlogged_days_and_today()
+    {
+        $user = $this->userWithGoal();
+        $today = now()->tz($user->timezone);
+
+        // Two meals on one day are summed into that day's total.
+        $this->logCalories($user, $today->copy()->subDays(6)->format('Y-m-d'), 1000);
+        $this->logCalories($user, $today->copy()->subDays(6)->format('Y-m-d'), 1000);
+        $this->logCalories($user, $today->copy()->subDays(2)->format('Y-m-d'), 1600);
+        $this->logCalories($user, $today->format('Y-m-d'), 300); // incomplete day, excluded
+
+        $this->actingAs($user)
+            ->get(route('nutrition-entries.index', ['range' => '7']))
+            ->assertInertia(fn($page) => $page->where('averageCalories', 1800));
+    }
+
+    public function test_average_calories_uses_every_logged_day_in_long_ranges()
+    {
+        $user = $this->userWithGoal();
+        $today = now()->tz($user->timezone);
+
+        // 300 consecutive days: the chart samples these, the average must not.
+        for ($i = 1; $i <= 300; $i++) {
+            $this->logCalories($user, $today->copy()->subDays($i)->format('Y-m-d'), $i % 2 === 0 ? 2000 : 1000);
+        }
+
+        $this->actingAs($user)
+            ->get(route('nutrition-entries.index', ['range' => '365']))
+            ->assertInertia(fn($page) => $page->where('averageCalories', 1500));
+    }
+
+    public function test_average_calories_is_null_when_only_today_is_logged()
+    {
+        $user = $this->userWithGoal();
+
+        $this->logCalories($user, now()->tz($user->timezone)->format('Y-m-d'), 500);
+
+        $this->actingAs($user)
+            ->get(route('nutrition-entries.index'))
+            ->assertInertia(fn($page) => $page->where('averageCalories', null));
+    }
+
+    public function test_unknown_ranges_fall_back_to_7_days()
+    {
+        $user = $this->userWithGoal();
+
+        $this->actingAs($user)
+            ->get(route('nutrition-entries.index', ['range' => 'abc']))
+            ->assertInertia(fn($page) => $page->where('filters.range', '7'));
+    }
 }
