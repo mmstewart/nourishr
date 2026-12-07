@@ -38,7 +38,6 @@
         <link rel="icon" type="image/png" href="/favicon.png">
         <link rel="apple-touch-icon" type="image/png" href="/favicon.png?v=1">
 
-        {{-- Self-hosted Instrument Sans, configured in vite.config.ts --}}
         @fonts
 
         @vite(['resources/js/app.ts', "resources/js/pages/{$page['component']}.vue"])
