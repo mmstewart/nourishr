@@ -181,7 +181,7 @@ watch(
                 class="grid auto-rows-min gap-4 *:data-[slot=card]:bg-linear-to-tl *:data-[slot=card]:from-primary/5 *:data-[slot=card]:to-card *:data-[slot=card]:shadow-xs lg:grid-cols-3 dark:*:data-[slot=card]:bg-card">
                 <Card class="@container/card justify-between">
                     <CardHeader>
-                        <CardDescription>Calories</CardDescription>
+                        <CardDescription>Today's Calories</CardDescription>
                         <CardTitle class="text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">
                             {{ totalEatenCalories }} kcal
                         </CardTitle>
@@ -215,7 +215,7 @@ watch(
                 </Card>
                 <Card class="@container/card">
                     <CardHeader>
-                        <CardDescription>Macros</CardDescription>
+                        <CardDescription>Today's Macros</CardDescription>
                         <CardAction>
                             <PieChart class="mr-1 size-4.5" />
                         </CardAction>
