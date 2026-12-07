@@ -10,6 +10,7 @@ import {
     CardTitle,
 } from '@/components/ui/card';
 
+import ChartArea from '@/components/ChartArea.vue';
 import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
@@ -22,7 +23,7 @@ import { Progress } from '@/components/ui/progress';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { dashboard } from '@/routes';
 import { type BreadcrumbItem } from '@/types';
-import { Head, usePage } from '@inertiajs/vue3';
+import { Head, Link, usePage } from '@inertiajs/vue3';
 import {
     Apple,
     BicepsFlexed,
@@ -34,6 +35,7 @@ import {
     TrendingDown,
     TrendingUp,
     TriangleAlert,
+    Utensils,
 } from 'lucide-vue-next';
 import { computed, ref, watch } from 'vue';
 
@@ -44,7 +46,11 @@ const breadcrumbs: BreadcrumbItem[] = [
     },
 ];
 
-const props = defineProps(['latestWeight', 'today']);
+const props = defineProps<{
+    latestWeight: number | null;
+    weightChart: { date: string; weight: number }[];
+    today: string;
+}>();
 
 const page = usePage();
 const user = page.props.auth.user;
@@ -137,6 +143,32 @@ const proteinOver = computed(() => totalProtein.value > user.weight_goal.protein
 const carbohydratesOver = computed(() => totalCarbohydrates.value > user.weight_goal.carb_grams);
 const fatsOver = computed(() => totalFats.value > user.weight_goal.fat_grams);
 
+const macrosOverCount = computed(
+    () => [proteinOver.value, carbohydratesOver.value, fatsOver.value].filter(Boolean).length,
+);
+
+const weightConfig = {
+    weight: { label: 'Weight', color: '#2563eb' },
+};
+
+const mealOrder = ['breakfast', 'lunch', 'dinner', 'snack'];
+
+// Today's entries grouped by meal, in the order meals happen
+const todayMeals = computed(() =>
+    mealOrder
+        .map((meal) => {
+            const entries = todayEntries.value.filter((entry) => entry.meal_type === meal);
+
+            return {
+                meal,
+                label: meal.charAt(0).toUpperCase() + meal.slice(1),
+                entries,
+                calories: entries.reduce((total, entry) => total + (entry.calories || 0), 0),
+            };
+        })
+        .filter((group) => group.entries.length > 0),
+);
+
 watch(
     () => page.props.flash.success,
     (newMessage) => {
@@ -205,7 +237,7 @@ watch(
                     </CardHeader>
                     <CardContent class="mt-auto">
                         <div class="mb-2 flex justify-between">
-                            <span class="text-sm text-muted-foreground">0 kcal</span>
+                            <span class="text-sm text-muted-foreground">Daily target</span>
                             <span class="text-sm font-medium tabular-nums">
                                 {{ user.weight_goal.target_calories }} kcal
                             </span>
@@ -285,6 +317,16 @@ watch(
                             </div>
                         </div>
                     </CardContent>
+                    <CardFooter class="text-sm">
+                        <div v-if="macrosOverCount > 0" class="flex items-center gap-2 font-medium text-red-500">
+                            <TriangleAlert class="size-4.5" />
+                            {{ macrosOverCount }} of 3 over target
+                        </div>
+                        <div v-else class="flex items-center gap-2 font-medium">
+                            <TrendingUp class="size-4.5 text-green-500" />
+                            All within target
+                        </div>
+                    </CardFooter>
                 </Card>
                 <Card class="@container/card">
                     <CardHeader>
@@ -319,6 +361,59 @@ watch(
                             </span>
                         </div>
                     </CardFooter>
+                </Card>
+            </div>
+            <div class="grid gap-4 lg:grid-cols-3">
+                <ChartArea
+                    title="Weight"
+                    description="Last 30 days"
+                    :data="weightChart"
+                    :config="weightConfig"
+                    dataKey="weight"
+                    abbreviation="(lbs)"
+                    class="lg:col-span-2">
+                    <Button variant="outline" size="sm" as-child class="sm:ml-auto">
+                        <Link href="/weight-entries">View all</Link>
+                    </Button>
+                </ChartArea>
+                <Card class="@container/card gap-0 py-0">
+                    <CardHeader class="flex items-center gap-2 space-y-0 border-b py-5 sm:flex-row">
+                        <div class="grid flex-1 gap-1">
+                            <CardTitle>Today's Meals</CardTitle>
+                            <CardDescription>{{ totalEatenCalories }} kcal logged</CardDescription>
+                        </div>
+                        <Button variant="outline" size="sm" as-child>
+                            <Link href="/nutrition-entries">View all</Link>
+                        </Button>
+                    </CardHeader>
+                    <CardContent class="flex-1 overflow-y-auto p-6 lg:max-h-75">
+                        <div
+                            v-if="!todayMeals.length"
+                            class="flex h-full flex-col items-center justify-center gap-3 py-8 text-center">
+                            <Utensils class="size-6 text-muted-foreground" />
+                            <p class="text-sm text-muted-foreground">Nothing logged yet today.</p>
+                            <Button size="sm" as-child class="bg-green-500 hover:bg-green-400 dark:text-white">
+                                <Link href="/nutrition-entries/create">Log a meal</Link>
+                            </Button>
+                        </div>
+                        <div v-else class="space-y-5">
+                            <div v-for="group in todayMeals" :key="group.meal">
+                                <div class="mb-2 flex justify-between text-sm font-medium">
+                                    <span>{{ group.label }}</span>
+                                    <span class="tabular-nums">{{ group.calories }} kcal</span>
+                                </div>
+                                <ul class="space-y-1">
+                                    <li
+                                        v-for="entry in group.entries"
+                                        :key="entry.id"
+                                        class="flex justify-between gap-4 text-sm text-muted-foreground">
+                                        <span class="truncate">{{ entry.food_item }}</span>
+                                        <span class="shrink-0 tabular-nums">{{ entry.calories }} kcal</span>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                    </CardContent>
                 </Card>
             </div>
         </div>
