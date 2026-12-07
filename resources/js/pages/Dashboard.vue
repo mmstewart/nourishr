@@ -24,6 +24,7 @@ import { dashboard } from '@/routes';
 import { type BreadcrumbItem } from '@/types';
 import { Head, usePage } from '@inertiajs/vue3';
 import {
+    Apple,
     BicepsFlexed,
     CircleCheck,
     CirclePlus,
@@ -163,13 +164,19 @@ watch(
                         Log
                     </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent class="w-32" align="end">
+                <DropdownMenuContent class="w-40" align="end">
                     <DropdownMenuItem class="cursor-pointer" as-child>
-                        <a href="/weight-entries/create">Weight Entry</a>
+                        <a href="/weight-entries/create">
+                            <Scale class="size-4" />
+                            Weight Entry
+                        </a>
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem class="cursor-pointer" as-child>
-                        <a href="/nutrition-entries/create">Nutrition Entry</a>
+                        <a href="/nutrition-entries/create">
+                            <Apple class="size-4" />
+                            Nutrition Entry
+                        </a>
                     </DropdownMenuItem>
                 </DropdownMenuContent>
             </DropdownMenu>
@@ -185,7 +192,7 @@ watch(
         </div>
         <div class="flex h-full flex-1 flex-col gap-4 overflow-x-auto rounded-md p-4">
             <div
-                class="grid auto-rows-min gap-4 *:data-[slot=card]:bg-linear-to-tl *:data-[slot=card]:from-primary/5 *:data-[slot=card]:to-card *:data-[slot=card]:shadow-xs lg:grid-cols-3 dark:*:data-[slot=card]:bg-card">
+                class="grid auto-rows-min gap-4 *:data-[slot=card]:bg-linear-to-t *:data-[slot=card]:from-primary/5 *:data-[slot=card]:to-card *:data-[slot=card]:shadow-xs lg:grid-cols-3 dark:*:data-[slot=card]:bg-card">
                 <Card class="@container/card">
                     <CardHeader>
                         <CardDescription>Today's Calories</CardDescription>
