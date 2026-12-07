@@ -33,8 +33,9 @@
         "vue-tsc": "^2.2.4"
     },
     "dependencies": {
-        "@inertiajs/vue3": "^2.1.0",
+        "@inertiajs/vue3": "^3.11.0",
         "@vueuse/core": "^12.8.2",
+        "axios": "^1.20.0",
         "barcode-detector": "^3.2.3",
         "chart.js": "^4.5.1",
         "class-variance-authority": "^0.7.1",
