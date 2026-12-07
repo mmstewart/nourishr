@@ -32,6 +32,7 @@ import {
     Scale,
     TrendingDown,
     TrendingUp,
+    TriangleAlert,
 } from 'lucide-vue-next';
 import { computed, ref, watch } from 'vue';
 
@@ -111,6 +112,8 @@ const kcalRemaining = computed(() => {
     return Math.max(user.weight_goal.target_calories - totalEatenCalories.value, 0);
 });
 
+const caloriesOver = computed(() => Math.max(totalEatenCalories.value - user.weight_goal.target_calories, 0));
+
 const formatMacro = (key: 'protein' | 'carbohydrates' | 'fats') => {
     const total = todayEntries.value.reduce((total, entry) => total + Number(entry[key] || 0), 0);
 
@@ -128,6 +131,10 @@ const carbohydratesProgress = computed(() =>
 );
 
 const fatsProgress = computed(() => Math.min((totalFats.value / user.weight_goal.fat_grams) * 100, 100));
+
+const proteinOver = computed(() => totalProtein.value > user.weight_goal.protein_grams);
+const carbohydratesOver = computed(() => totalCarbohydrates.value > user.weight_goal.carb_grams);
+const fatsOver = computed(() => totalFats.value > user.weight_goal.fat_grams);
 
 watch(
     () => page.props.flash.success,
@@ -176,10 +183,10 @@ watch(
                 </AlertDescription>
             </Alert>
         </div>
-        <div class="flex h-full flex-1 flex-col justify-center gap-4 overflow-x-auto rounded-md p-4">
+        <div class="flex h-full flex-1 flex-col gap-4 overflow-x-auto rounded-md p-4">
             <div
                 class="grid auto-rows-min gap-4 *:data-[slot=card]:bg-linear-to-tl *:data-[slot=card]:from-primary/5 *:data-[slot=card]:to-card *:data-[slot=card]:shadow-xs lg:grid-cols-3 dark:*:data-[slot=card]:bg-card">
-                <Card class="@container/card justify-between">
+                <Card class="@container/card">
                     <CardHeader>
                         <CardDescription>Today's Calories</CardDescription>
                         <CardTitle class="text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">
@@ -189,11 +196,7 @@ watch(
                             <Flame class="mr-1 size-4.5" />
                         </CardAction>
                     </CardHeader>
-                    <CardContent>
-                        <div class="invisible" aria-hidden="true">
-                            <div class="mb-2 flex justify-between"><span class="text-sm">Spacer</span></div>
-                            <div class="h-2"></div>
-                        </div>
+                    <CardContent class="mt-auto">
                         <div class="mb-2 flex justify-between">
                             <span class="text-sm text-muted-foreground">0 kcal</span>
                             <span class="text-sm font-medium tabular-nums">
@@ -203,11 +206,17 @@ watch(
                         <Progress
                             :model-value="calorieProgress"
                             class="w-full"
-                            :class="{ '[&>div]:hidden': calorieProgress <= 0 }" />
-                        <div class="invisible" aria-hidden="true"></div>
+                            :class="{
+                                '[&>div]:hidden': calorieProgress <= 0,
+                                '[&>div]:bg-red-500': caloriesOver > 0,
+                            }" />
                     </CardContent>
                     <CardFooter class="text-sm">
-                        <div class="flex items-center gap-2 font-medium">
+                        <div v-if="caloriesOver > 0" class="flex items-center gap-2 font-medium text-red-500">
+                            <TriangleAlert class="size-4.5" />
+                            {{ caloriesOver }} kcal over
+                        </div>
+                        <div v-else class="flex items-center gap-2 font-medium">
                             <TrendingUp class="size-4.5 text-green-500" />
                             {{ kcalRemaining }} kcal remaining
                         </div>
@@ -220,7 +229,7 @@ watch(
                             <PieChart class="mr-1 size-4.5" />
                         </CardAction>
                     </CardHeader>
-                    <CardContent>
+                    <CardContent class="mt-auto">
                         <div class="space-y-4">
                             <div>
                                 <div class="mb-2 flex justify-between">
@@ -234,6 +243,7 @@ watch(
                                     class="w-full"
                                     :class="{
                                         '[&>div]:hidden': proteinProgress <= 0,
+                                        '[&>div]:bg-red-500': proteinOver,
                                     }" />
                             </div>
                             <div>
@@ -248,6 +258,7 @@ watch(
                                     class="w-full"
                                     :class="{
                                         '[&>div]:hidden': carbohydratesProgress <= 0,
+                                        '[&>div]:bg-red-500': carbohydratesOver,
                                     }" />
                             </div>
                             <div>
@@ -262,12 +273,13 @@ watch(
                                     class="w-full"
                                     :class="{
                                         '[&>div]:hidden': fatsProgress <= 0,
+                                        '[&>div]:bg-red-500': fatsOver,
                                     }" />
                             </div>
                         </div>
                     </CardContent>
                 </Card>
-                <Card class="@container/card justify-between">
+                <Card class="@container/card">
                     <CardHeader>
                         <CardDescription>Weight</CardDescription>
                         <CardTitle class="text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">
@@ -277,11 +289,7 @@ watch(
                             <Scale class="mr-1 size-4.5" />
                         </CardAction>
                     </CardHeader>
-                    <CardContent>
-                        <div class="invisible" aria-hidden="true">
-                            <div class="mb-2 flex justify-between"><span class="text-sm">Spacer</span></div>
-                            <div class="h-2"></div>
-                        </div>
+                    <CardContent class="mt-auto">
                         <div class="mb-2 flex justify-between">
                             <span class="text-sm text-muted-foreground">{{ user.weight_goal.start_weight }} lbs</span>
                             <span class="text-sm font-medium tabular-nums">{{ user.weight_goal.goal_weight }} lbs</span>
@@ -292,7 +300,6 @@ watch(
                             :class="{
                                 '[&>div]:hidden': weightStats.progress <= 0,
                             }" />
-                        <div class="invisible" aria-hidden="true"></div>
                     </CardContent>
                     <CardFooter class="text-sm">
                         <div class="flex items-center gap-2 font-medium">
