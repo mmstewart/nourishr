@@ -130,4 +130,18 @@ class CalorieSafetyTest extends TestCase
         $this->assertSame('Gain 1 lb per week', DB::table('weekly_goals')->where('id', 7)->value('name'));
         $this->assertSame(500, WeightGoal::make(['weekly_goal_id' => 7])->daily_adjustment);
     }
+
+    public function test_goal_direction_is_exposed_through_daily_adjustment()
+    {
+        $user = $this->smallSedentaryAdult();
+
+        // The dashboard reads the sign of daily_adjustment instead of hardcoding goal ids.
+        $this->assertLessThan(0, $this->goalFor($user, weeklyGoalId: 2)->toArray()['daily_adjustment']);
+
+        $user->weightGoal()->delete();
+        $this->assertSame(0, $this->goalFor($user, weeklyGoalId: 5)->toArray()['daily_adjustment']);
+
+        $user->weightGoal()->delete();
+        $this->assertGreaterThan(0, $this->goalFor($user, weeklyGoalId: 7)->toArray()['daily_adjustment']);
+    }
 }

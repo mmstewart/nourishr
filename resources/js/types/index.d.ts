@@ -27,6 +27,7 @@ export type AppPageProps<T extends Record<string, unknown> = Record<string, unkn
 };
 
 export interface User {
+    avatar: string;
     id: number;
     is_admin: boolean;
     name: string;
@@ -60,6 +61,7 @@ export interface WeightGoal {
     protein_grams: number;
     fat_grams: number;
     carb_grams: number;
+    daily_adjustment: number;
     created_at: string;
     updated_at: string;
 }

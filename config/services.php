@@ -41,6 +41,10 @@ return [
         'redirect' => env('GOOGLE_REDIRECT_URI'),
     ],
 
+    'avatars' => [
+        'url' => env('LARAVEL_AVATARS_URL', 'https://avatars.laravel.cloud'),
+    ],
+
     'usda' => [
         'key' => env('USDA_API_SECRET'),
     ],

@@ -29,6 +29,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
     'two_factor_recovery_codes',
 ])]
 #[Appends([
+    'avatar',
     'has_password',
     'has_weight_goal',
 ])]
@@ -78,6 +79,17 @@ class User extends Authenticatable implements MustVerifyEmail
     public function weightGoal()
     {
         return $this->hasOne(WeightGoal::class)->chaperone();
+    }
+
+    /**
+     * Generated avatar URL. Seeded with a keyed hash of the user id so the avatar
+     * service never sees internal ids, and the seed can't be reversed or guessed.
+     */
+    public function getAvatarAttribute(): string
+    {
+        $seed = substr(hash_hmac('sha256', 'avatar:' . $this->id, config('app.key')), 0, 32);
+
+        return rtrim(config('services.avatars.url'), '/') . '/' . $seed . '?vibe=stealth';
     }
 
     public function getAgeAttribute()

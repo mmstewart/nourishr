@@ -50,13 +50,14 @@ const user = page.props.auth.user;
 const showSuccessMessage = ref(false);
 
 const weightStats = computed(() => {
-    const { start_weight: start, goal_weight: goal, weekly_goal_id: goalId } = user.weight_goal;
+    const { start_weight: start, goal_weight: goal, daily_adjustment: adjustment } = user.weight_goal;
 
     const current = props.latestWeight ?? start;
 
-    const isLosing = [1, 2, 3, 4].includes(goalId);
-    const isGaining = [6, 7].includes(goalId);
-    const isMaintaining = goalId === 5;
+    // The goal's calorie adjustment says which way it's headed, so this doesn't depend on goal ids
+    const isLosing = adjustment < 0;
+    const isGaining = adjustment > 0;
+    const isMaintaining = adjustment === 0;
 
     const totalChangeNeeded = goal - start;
     const actualChangeMade = current - start;

@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Model;
 #[Appends([
     'bmr',
     'carb_grams',
+    'daily_adjustment',
     'fat_grams',
     'maintenance_calories',
     'protein_grams',
