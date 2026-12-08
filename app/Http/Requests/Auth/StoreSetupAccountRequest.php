@@ -10,18 +10,24 @@ use Illuminate\Validation\Rules\Password;
 
 class StoreSetupAccountRequest extends FormRequest
 {
+    protected function prepareForValidation(): void
+    {
+        $this->merge(['email' => strtolower((string) $this->input('email'))]);
+    }
+
     public function rules()
     {
         return [
-            'name' => ['required', 'max:255', 'blasp_check'],
+            'name' => ['required', 'string', 'max:255', 'blasp_check'],
             'email' => [
                 'required',
+                'string',
                 'lowercase',
                 Email::default(),
                 'max:255',
                 Rule::unique(User::class, 'email'),
             ],
-            'password' => ['required', Password::min(10)->numbers()->symbols(), 'confirmed'],
+            'password' => ['required', 'string', Password::min(10)->numbers()->symbols(), 'confirmed'],
         ];
     }
 }

@@ -7,7 +7,7 @@
     "routes": [
         { "src": "/favicon.png", "dest": "/public/favicon.png" },
         { "src": "/favicon.svg", "dest": "/public/favicon.svg" },
-        { "src": "/(.*)\\.(jpg|jpeg|png|gif|svg)$", "dest": "/public/$1.$2" },
+        { "src": "/(.*)\\.(jpg|jpeg|png|gif|svg|webp)$", "dest": "/public/$1.$2" },
         { "src": "/build/(.*)", "dest": "/public/build/$1" },
         { "src": "/(.*)", "dest": "/api/index.php" }
     ],
@@ -22,7 +22,6 @@
         "APP_PACKAGES_CACHE": "/tmp/packages.php",
         "APP_ROUTES_CACHE": "/tmp/routes.php",
         "APP_SERVICES_CACHE": "/tmp/services.php",
-        "CACHE_DRIVER": "array",
         "LOG_CHANNEL": "stderr",
         "SESSION_DRIVER": "cookie",
         "VIEW_COMPILED_PATH": "/tmp/views"

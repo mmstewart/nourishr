@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useInitials } from '@/composables/useInitials';
 import type { User } from '@/types';
 
@@ -13,16 +13,11 @@ withDefaults(defineProps<Props>(), {
 });
 
 const { getInitials } = useInitials();
-
-const avatarURL = import.meta.env.VITE_LARAVEL_AVATARS_URL;
 </script>
 
 <template>
     <Avatar class="h-8 w-8 overflow-hidden rounded-md">
-        <img
-            :src="avatarURL + '/' + user.id + '?vibe=stealth'"
-            :alt="`${user.name}'s avatar`"
-            class="aspect-square size-full" />
+        <AvatarImage :src="user.avatar" :alt="`${user.name}'s avatar`" class="aspect-square size-full" />
         <AvatarFallback class="rounded-md text-black dark:text-white">
             {{ getInitials(user.name) }}
         </AvatarFallback>

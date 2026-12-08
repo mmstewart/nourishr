@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Exceptions\CoachBusyException;
+use App\Exceptions\CoachLimitReachedException;
 use App\Exceptions\CoachRefusedException;
 use App\Exceptions\CoachUnavailableException;
 use App\Http\Requests\AskCoachRequest;
@@ -15,8 +17,6 @@ class CoachController extends Controller
 
     public function index(Request $request)
     {
-        abort_unless($this->coach->isEnabled(), 404);
-
         return Inertia::render('Coach', [
             'question' => $request->session()->get('coach_question'),
             'answer' => $request->session()->get('coach_answer'),
@@ -26,47 +26,31 @@ class CoachController extends Controller
         ]);
     }
 
-    /**
-     * Turn the coach's access to the user's own meals, weights, and goals on or off.
-     */
-    public function updateDataAccess(Request $request)
+    public function store(AskCoachRequest $request)
     {
-        abort_unless($this->coach->isEnabled(), 404);
-
-        $validated = $request->validate(['enabled' => ['required', 'boolean']]);
-
-        $request->user()->update(['coach_data_access' => $validated['enabled']]);
-
-        return to_route('coach');
-    }
-
-    public function ask(AskCoachRequest $request)
-    {
-        abort_unless($this->coach->isEnabled(), 404);
-
-        $user = $request->user();
         $question = $request->validated('question');
 
-        if ($this->coach->remainingToday($user) === 0) {
-            return to_route('coach')
-                ->with('coach_question', $question)
-                ->with('error', "You've used all {$this->coach->dailyLimit()} coach questions for today. Your questions reset at midnight.");
-        }
-
         try {
-            $answer = $this->coach->ask($user, $question);
+            $answer = $this->coach->ask($request->user(), $question);
+        } catch (CoachBusyException) {
+            return $this->backWithError($question, 'Your last question is still being answered.');
+        } catch (CoachLimitReachedException) {
+            return $this->backWithError($question, "You've used all {$this->coach->dailyLimit()} coach questions for today. Your questions reset at midnight.");
         } catch (CoachRefusedException) {
-            return to_route('coach')
-                ->with('coach_question', $question)
-                ->with('error', "I can't help with that question. Try asking about food, nutrition, or fitness.");
+            return $this->backWithError($question, "I can't help with that question. Try asking about food, nutrition, or fitness.");
         } catch (CoachUnavailableException) {
-            return to_route('coach')
-                ->with('coach_question', $question)
-                ->with('error', 'The coach is unavailable right now. Please try again in a minute.');
+            return $this->backWithError($question, 'The coach is unavailable right now. Please try again in a minute.');
         }
 
         return to_route('coach')
             ->with('coach_question', $question)
             ->with('coach_answer', $answer);
+    }
+
+    private function backWithError(string $question, string $message)
+    {
+        return to_route('coach')
+            ->with('coach_question', $question)
+            ->with('error', $message);
     }
 }

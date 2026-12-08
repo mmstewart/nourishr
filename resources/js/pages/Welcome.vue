@@ -15,10 +15,10 @@ import NutritionSection from '@/components/landing/NutritionSection.vue';
 import WeightSection from '@/components/landing/WeightSection.vue';
 
 const images = {
-    quinoa: '/quinoa.png',
-    avocado: '/avocado.png',
-    nutrition: '/nutrition.png',
-    pen: '/pen.png',
+    quinoa: '/quinoa.webp',
+    avocado: '/avocado.webp',
+    nutrition: '/nutrition.webp',
+    pen: '/pen.webp',
 };
 
 defineProps<{

@@ -2,9 +2,30 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Attributes\Appends;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
+#[Appends([
+    'bmr',
+    'carb_grams',
+    'daily_adjustment',
+    'fat_grams',
+    'maintenance_calories',
+    'protein_grams',
+    'target_calories',
+])]
+#[Hidden(['user', 'activityLevel', 'weeklyGoal'])]
+#[Fillable([
+    'activity_level_id',
+    'goal_weight',
+    'start_weight',
+    'start_date',
+    'user_id',
+    'weekly_goal_id',
+])]
 class WeightGoal extends Model
 {
     use HasFactory;
@@ -16,30 +37,10 @@ class WeightGoal extends Model
      */
     public const MIN_TARGET_CALORIES = 1200;
 
-    protected $appends = [
-        'bmr',
-        'carb_grams',
-        'fat_grams',
-        'maintenance_calories',
-        'protein_grams',
-        'target_calories',
-    ];
-
-    public $fillable = [
-        'activity_level_id',
-        'current_weight',
-        'goal_weight',
-        'start_weight',
-        'start_date',
-        'user_id',
-        'weekly_goal_id',
-    ];
-
     protected function casts(): array
     {
         return [
             'start_weight' => 'float',
-            'current_weight' => 'float',
             'goal_weight' => 'float',
         ];
     }
@@ -59,6 +60,17 @@ class WeightGoal extends Model
         return $this->belongsTo(User::class);
     }
 
+    /**
+     * Cached per instance: BMR is read several times when the calorie and macro
+     * targets are serialized, and each read would otherwise query weight entries.
+     */
+    protected ?float $resolvedCurrentWeight = null;
+
+    public function currentWeight(): float
+    {
+        return $this->resolvedCurrentWeight ??= $this->user->currentWeight() ?? (float) $this->start_weight;
+    }
+
     public function getBMRAttribute()
     {
         // Mifflin-St Jeor Equation
@@ -66,7 +78,7 @@ class WeightGoal extends Model
 
         $heightInCM = $this->user->height_inches * 2.54;
 
-        $weightInKG = $this->current_weight / 2.20462;
+        $weightInKG = $this->currentWeight() / 2.20462;
 
         return round((10 * $weightInKG) + (6.25 * $heightInCM) - (5 * $this->user->age) + $gender);
     }
@@ -79,21 +91,14 @@ class WeightGoal extends Model
 
     public function getDailyAdjustmentAttribute()
     {
+        $adjustment = $this->weeklyGoal?->daily_calorie_adjustment ?? 0;
+
         // No calorie deficit for users under 18, even if an older goal asked for one.
-        if ($this->user?->isMinor() && in_array($this->weekly_goal_id, WeeklyGoal::WEIGHT_LOSS_IDS)) {
+        if ($this->user?->isMinor() && $adjustment < 0) {
             return 0;
         }
 
-        return match ($this->weekly_goal_id) {
-            1 => -250, // Lose 0.5 lbs
-            2 => -500,  // Lose 1 lb
-            3 => -750,  // Lose 1.5 lbs
-            4 => -1000, // Lose 2 lbs
-            5 => 0,     // Maintain
-            6 => 250,   // Gain 0.5 lb
-            7 => 500,   // Gain 1 lb
-            default => 0,
-        };
+        return $adjustment;
     }
 
     public function getFatGramsAttribute()

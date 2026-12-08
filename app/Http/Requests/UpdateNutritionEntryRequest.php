@@ -15,7 +15,7 @@ class UpdateNutritionEntryRequest extends FormRequest
             'protein' => ['required', 'decimal:0,2', 'min:0'],
             'carbohydrates' => ['required', 'decimal:0,2', 'min:0'],
             'fats' => ['required', 'decimal:0,2', 'min:0'],
-            'serving_size' => ['nullable', 'max:255'],
+            'serving_size' => ['nullable', 'string', 'max:255'],
             'quantity' => ['required', 'decimal:0,2', 'min:0.25'],
         ];
     }

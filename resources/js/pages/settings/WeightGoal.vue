@@ -40,14 +40,12 @@ defineProps<{
 const form = useForm({
     weekly_goal_id: user.weight_goal.weekly_goal_id,
     activity_level_id: user.weight_goal.activity_level_id,
-    current_weight: String(user.weight_goal.current_weight),
     goal_weight: String(user.weight_goal.goal_weight),
 });
 
 // Touch tracking so we don't show errors before the user interacts
 const touchedWeeklyGoalId = ref(false);
 const touchedActivityLevelId = ref(false);
-const touchedCurrentWeight = ref(false);
 const touchedGoalWeight = ref(false);
 
 const weeklyGoalError = computed(() => {
@@ -77,18 +75,15 @@ const validateWeight = (value: string | number | null, isTouched: boolean, label
     return '';
 };
 
-const currentWeightError = computed(() => validateWeight(form.current_weight, touchedCurrentWeight.value, 'Current'));
-
 const goalWeightError = computed(() => validateWeight(form.goal_weight, touchedGoalWeight.value, 'Goal'));
 
 const hasClientErrors = computed(() => {
-    return !!(weeklyGoalError.value || activityLevelError.value || currentWeightError.value || goalWeightError.value);
+    return !!(weeklyGoalError.value || activityLevelError.value || goalWeightError.value);
 });
 
 function submit() {
     touchedWeeklyGoalId.value = true;
     touchedActivityLevelId.value = true;
-    touchedCurrentWeight.value = true;
     touchedGoalWeight.value = true;
 
     if (hasClientErrors.value) return;
@@ -174,33 +169,6 @@ function submit() {
                                 v-if="activityLevelError || form.errors.activity_level_id"
                                 class="text-sm text-red-500">
                                 {{ activityLevelError || form.errors.activity_level_id }}
-                            </div>
-                        </Field>
-                        <Field>
-                            <FieldLabel for="current_weight">What is your current weight?</FieldLabel>
-                            <InputGroup :class="{ 'border-red-500': currentWeightError || form.errors.current_weight }">
-                                <InputGroupInput
-                                    v-model="form.current_weight"
-                                    @blur="
-                                        () => {
-                                            touchedCurrentWeight = true;
-                                            if (form.current_weight)
-                                                form.current_weight = parseFloat(String(form.current_weight)).toFixed(
-                                                    2,
-                                                );
-                                        }
-                                    "
-                                    step="0.01"
-                                    inputmode="decimal"
-                                    id="current_weight"
-                                    name="current_weight"
-                                    type="number" />
-                                <InputGroupAddon align="inline-end">
-                                    <InputGroupText>lbs</InputGroupText>
-                                </InputGroupAddon>
-                            </InputGroup>
-                            <div v-if="currentWeightError || form.errors.current_weight" class="text-sm text-red-500">
-                                {{ currentWeightError || form.errors.current_weight }}
                             </div>
                         </Field>
                         <Field>

@@ -24,7 +24,6 @@ class NutritionEntrySourceTest extends TestCase
             'weekly_goal_id' => 1,
             'activity_level_id' => 3,
             'start_weight' => 180,
-            'current_weight' => 180,
             'goal_weight' => 160,
             'start_date' => now(),
         ]);

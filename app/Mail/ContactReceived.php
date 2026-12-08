@@ -2,7 +2,6 @@
 
 namespace App\Mail;
 
-use App\Models\Contact;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
@@ -13,14 +12,12 @@ class ContactReceived extends Mailable
 {
     use Queueable, SerializesModels;
 
-    public function __construct(
-        public Contact $contact,
-    ) {}
+    public function __construct() {}
 
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: 'Thank You for Contacting Us, ' . $this->contact->name,
+            subject: 'We received your message',
         );
     }
 
