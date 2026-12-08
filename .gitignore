@@ -1,7 +1,6 @@
 *.log
 .DS_Store
 /bootstrap/ssr
-/public/build
 /public/fonts-manifest.dev.json
 /public/hot
 /public/storage
