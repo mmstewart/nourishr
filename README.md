@@ -32,6 +32,7 @@
 - [Vue](https://vuejs.org)
 - [Inertia.js](https://inertiajs.com)
 - [Vercel](https://vercel.com)
+- [Neon](https://neon.com)
 
 ## 📝 License
 
