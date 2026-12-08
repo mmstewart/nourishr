@@ -156,7 +156,7 @@ class DashboardTest extends TestCase
             ->assertInertia(fn(Assert $page) => $page
                 ->component('Dashboard')
                 ->has('weightChart', 30)
-                ->where('weightChart.29.weight', 174.0)
+                ->where('weightChart.29.weight', fn($weight) => (float) $weight === 174.0)
                 ->has('auth.user.nutrition_entries', 1)
                 ->where('auth.user.nutrition_entries.0.food_item', 'Oatmeal'));
     }
