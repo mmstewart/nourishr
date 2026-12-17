@@ -1,0 +1,1 @@
+import{E as e,V as t,_ as n,o as r,y as i}from"./app-Qjbg1Z-x.js";import{t as a}from"./AppContact-BJSUZX1R.js";import{t as o}from"./AuthContact-COoGu2lo.js";var s=e({__name:`Contact`,setup(e){let s=r(),c=n(()=>!!s.props.auth.user);return(e,n)=>c.value?(t(),i(o,{key:0})):(t(),i(a,{key:1}))}});export{s as default};
