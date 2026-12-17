@@ -74,6 +74,7 @@ const videoEl = ref<HTMLVideoElement | null>(null);
 const scanError = ref('');
 const scanSuccess = ref('');
 const cameraFailed = ref(false);
+const cameraActive = ref(false);
 
 // Serve the ZXing-C++ WebAssembly engine from this site instead of a CDN.
 prepareZXingModule({
@@ -212,6 +213,8 @@ async function startScanner() {
         }),
     );
 
+    enableAutofocus(stream);
+
     videoEl.value.srcObject = stream;
     videoEl.value.setAttribute('playsinline', 'true'); // keeps iOS from opening fullscreen video
     videoEl.value.muted = true;
@@ -231,7 +234,37 @@ async function startScanner() {
 
     detector ??= new BarcodeDetector({ formats: [...GROCERY_FORMATS] });
     scanning = true;
+    cameraActive.value = true;
     scanFrame(session);
+}
+
+// Webcams that support it are switched to continuous autofocus, so a barcode held
+// close comes into focus. Fixed-focus webcams don't offer this and are left as they are.
+async function enableAutofocus(stream: MediaStream) {
+    const [track] = stream.getVideoTracks();
+    const capabilities = (track?.getCapabilities?.() ?? {}) as MediaTrackCapabilities & { focusMode?: string[] };
+
+    if (!capabilities.focusMode?.includes('continuous')) return;
+
+    try {
+        await track.applyConstraints({ advanced: [{ focusMode: 'continuous' } as MediaTrackConstraintSet] });
+    } catch (error) {
+        console.debug('Could not enable autofocus', error);
+    }
+}
+
+// Fallback when the camera can't read the barcode: type the number printed under it.
+const manualBarcode = ref('');
+const manualBarcodeValid = computed(() => /^\d{8,14}$/.test(manualBarcode.value.trim()));
+
+async function lookupManualBarcode() {
+    if (!manualBarcodeValid.value || isSearching.value) return;
+
+    const code = manualBarcode.value.trim();
+    stopScanner();
+    await lookupNutritionLabel(code);
+
+    if (!scanError.value) manualBarcode.value = '';
 }
 
 async function scanFrame(session: number) {
@@ -261,6 +294,7 @@ async function scanFrame(session: number) {
 function stopScanner() {
     scanSession++;
     scanning = false;
+    cameraActive.value = false;
 
     if (scanTimer) {
         clearTimeout(scanTimer);
@@ -621,15 +655,33 @@ function submit() {
                     </div>
                 </div>
                 <p v-if="scanError" class="text-center text-sm font-medium text-destructive">{{ scanError }}</p>
-                <div v-if="cameraFailed" class="flex justify-center">
+                <div v-if="cameraFailed || (scanSuccess && !cameraActive && !isSearching)" class="flex justify-center">
                     <Button type="button" variant="outline" size="sm" class="cursor-pointer" @click="startScanner">
-                        Try again
+                        {{ cameraFailed ? 'Try again' : 'Scan another' }}
                     </Button>
                 </div>
                 <p v-if="scanSuccess" class="text-center text-sm font-medium text-green-600">{{ scanSuccess }}</p>
                 <p class="text-center text-xs text-muted-foreground">
-                    Center the barcode inside the camera viewpoint to scan.
+                    Hold the barcode about 15–30 cm (6–12 in) from the camera, in good light, until it looks sharp.
                 </p>
+                <form class="flex gap-2" @submit.prevent="lookupManualBarcode">
+                    <InputGroup>
+                        <InputGroupInput
+                            v-model="manualBarcode"
+                            inputmode="numeric"
+                            autocomplete="off"
+                            maxlength="14"
+                            placeholder="Or type the barcode number"
+                            aria-label="Barcode number" />
+                    </InputGroup>
+                    <Button
+                        type="submit"
+                        size="sm"
+                        class="h-9 cursor-pointer"
+                        :disabled="!manualBarcodeValid || isSearching">
+                        Look up
+                    </Button>
+                </form>
             </div>
             <form @submit.prevent="submit">
                 <div v-if="nutritionEntries.length" class="space-y-3 pt-2">
