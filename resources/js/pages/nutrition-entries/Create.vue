@@ -73,6 +73,7 @@ const pendingQuantity = ref('1');
 const videoEl = ref<HTMLVideoElement | null>(null);
 const scanError = ref('');
 const scanSuccess = ref('');
+const cameraFailed = ref(false);
 
 // Serve the ZXing-C++ WebAssembly engine from this site instead of a CDN.
 prepareZXingModule({
@@ -138,9 +139,32 @@ watch(
 );
 
 // Scanner
+// Every start/stop bumps the session, so a getUserMedia() call that resolves after the
+// scanner was stopped (mode switch, navigation, a second start) releases its camera
+// instead of leaking it. A leaked stream keeps the webcam locked until the tab closes.
+let scanSession = 0;
+let resumeWhenVisible = false;
+
+function cameraErrorMessage(error: unknown): string {
+    switch ((error as DOMException)?.name) {
+        case 'NotAllowedError':
+        case 'SecurityError':
+            return "Camera access is blocked. Allow the camera in your browser's site settings, then try again.";
+        case 'NotReadableError':
+        case 'AbortError':
+            return 'The camera is busy or stopped responding. Close other apps or tabs using it (or reconnect the webcam), then try again.';
+        case 'NotFoundError':
+        case 'OverconstrainedError':
+            return 'No camera was found on this device.';
+        default:
+            return 'Could not access camera. Please check permissions.';
+    }
+}
+
 async function startScanner() {
     scanError.value = '';
     scanSuccess.value = '';
+    cameraFailed.value = false;
 
     if (!videoEl.value) {
         scanError.value = 'Camera display not found.';
@@ -148,9 +172,11 @@ async function startScanner() {
     }
 
     stopScanner();
+    const session = scanSession;
+    let stream: MediaStream;
 
     try {
-        cameraStream = await navigator.mediaDevices.getUserMedia({
+        stream = await navigator.mediaDevices.getUserMedia({
             audio: false,
             video: {
                 facingMode: { ideal: 'environment' },
@@ -158,37 +184,65 @@ async function startScanner() {
                 height: { ideal: 720 },
             },
         });
-    } catch {
-        scanError.value = 'Could not access camera. Please check permissions.';
+    } catch (error) {
+        if (session === scanSession) {
+            console.error('getUserMedia failed', error);
+            scanError.value = cameraErrorMessage(error);
+            cameraFailed.value = true;
+        }
         return;
     }
 
-    videoEl.value.srcObject = cameraStream;
+    // Stopped (or restarted) while waiting for the camera: release this stream.
+    if (session !== scanSession || !videoEl.value) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+    }
+
+    cameraStream = stream;
+
+    // The browser or OS can end the track on its own (webcam suspended, unplugged,
+    // or taken by another app). Say so instead of leaving a black preview.
+    stream.getVideoTracks().forEach((track) =>
+        track.addEventListener('ended', () => {
+            if (session !== scanSession) return;
+            stopScanner();
+            scanError.value = 'The camera stopped. Try again to restart it.';
+            cameraFailed.value = true;
+        }),
+    );
+
+    videoEl.value.srcObject = stream;
     videoEl.value.setAttribute('playsinline', 'true'); // keeps iOS from opening fullscreen video
     videoEl.value.muted = true;
 
     try {
         await videoEl.value.play();
     } catch {
-        scanError.value = 'Could not start the camera preview.';
-        stopScanner();
+        if (session === scanSession) {
+            scanError.value = 'Could not start the camera preview.';
+            cameraFailed.value = true;
+            stopScanner();
+        }
         return;
     }
 
+    if (session !== scanSession) return;
+
     detector ??= new BarcodeDetector({ formats: [...GROCERY_FORMATS] });
     scanning = true;
-    scanFrame();
+    scanFrame(session);
 }
 
-async function scanFrame() {
-    if (!scanning || !detector || !videoEl.value) return;
+async function scanFrame(session: number) {
+    if (!scanning || session !== scanSession || !detector || !videoEl.value) return;
 
     // Wait until the video has a frame to read.
     if (videoEl.value.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
         try {
             const [barcode] = await detector.detect(videoEl.value);
 
-            if (barcode?.rawValue && scanning) {
+            if (barcode?.rawValue && scanning && session === scanSession) {
                 stopScanner();
                 await lookupNutritionLabel(barcode.rawValue);
                 return;
@@ -199,12 +253,13 @@ async function scanFrame() {
         }
     }
 
-    if (scanning) {
-        scanTimer = setTimeout(scanFrame, SCAN_INTERVAL_MS);
+    if (scanning && session === scanSession) {
+        scanTimer = setTimeout(() => scanFrame(session), SCAN_INTERVAL_MS);
     }
 }
 
 function stopScanner() {
+    scanSession++;
     scanning = false;
 
     if (scanTimer) {
@@ -219,6 +274,22 @@ function stopScanner() {
         videoEl.value.srcObject = null;
     }
 }
+
+// Release the camera while the tab is in the background and pick it back up on return,
+// so a hidden tab never holds the webcam.
+function onVisibilityChange() {
+    if (document.hidden) {
+        if (cameraStream) {
+            resumeWhenVisible = true;
+            stopScanner();
+        }
+    } else if (resumeWhenVisible) {
+        resumeWhenVisible = false;
+        if (mode.value === 'scan') startScanner();
+    }
+}
+
+document.addEventListener('visibilitychange', onVisibilityChange);
 
 async function lookupNutritionLabel(label: string) {
     isSearching.value = true;
@@ -286,7 +357,11 @@ watch(mode, (newMode) => {
 //     }
 // })
 
-onUnmounted(() => stopScanner());
+onUnmounted(() => {
+    document.removeEventListener('visibilitychange', onVisibilityChange);
+    resumeWhenVisible = false;
+    stopScanner();
+});
 
 // Called when user clicks a search result
 function selectProduct(product: any) {
@@ -546,6 +621,11 @@ function submit() {
                     </div>
                 </div>
                 <p v-if="scanError" class="text-center text-sm font-medium text-destructive">{{ scanError }}</p>
+                <div v-if="cameraFailed" class="flex justify-center">
+                    <Button type="button" variant="outline" size="sm" class="cursor-pointer" @click="startScanner">
+                        Try again
+                    </Button>
+                </div>
                 <p v-if="scanSuccess" class="text-center text-sm font-medium text-green-600">{{ scanSuccess }}</p>
                 <p class="text-center text-xs text-muted-foreground">
                     Center the barcode inside the camera viewpoint to scan.
