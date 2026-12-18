@@ -1,0 +1,1 @@
+import{t as e}from"./createLucideIcon-CE2pi2Dw.js";var t=e(`ChevronDownIcon`,[[`path`,{d:`m6 9 6 6 6-6`,key:`qrunsl`}]]);export{t};
